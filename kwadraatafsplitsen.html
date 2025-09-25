@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kwadraatafsplitsing Oefenmachine</title>
+<style>
+body { font-family: Arial, sans-serif; background:#f0f8ff; margin:0; padding:20px; display:flex; flex-wrap:wrap; justify-content:space-around; }
+h1 { color:#3269e6; text-align:center; width:100%; }
+.column { flex: 1 1 400px; margin:10px; min-width:300px; }
+.equation { font-size:1.3em; margin:15px 0; font-weight:bold; color:#222; }
+.step { border:1px solid #ccc; padding:10px; margin:10px auto; border-radius:8px; background:#fff; }
+input { width:160px; padding:5px; font-size:1em; margin:5px; }
+button { padding:8px 12px; margin:5px; font-size:0.95em; cursor:pointer; border:none; border-radius:5px; background:#3269e6; color:white; }
+button:hover { background:#2551b3; }
+#solution { margin-top:10px; font-weight:bold; color:darkblue; white-space:pre-line; }
+#calculator { margin:10px auto; padding:10px; border:1px solid #ccc; border-radius:8px; background:#e6f0ff; max-width:200px; }
+#calculator input { width:120px; }
+label { display:block; margin-top:5px; }
+</style>
+</head>
+<body>
+
+<h1>Kwadraatafsplitsing Oefenmachine</h1>
+
+<div class="column">
+  <h2>Voorbeeldoefening</h2>
+  <div class="step">
+    <p><strong>Oefening:</strong> Los op: x² + 6x - 7 = 0</p>
+    <p><strong>Stap 1:</strong> x² + 6x = 7</p>
+    <p><strong>Stap 2:</strong> x² + 6x + 9 = 16</p>
+    <p><strong>Stap 3:</strong> (x + 3)² = 16</p>
+    <p><strong>Stap 4:</strong> x + 3 = 4 of x + 3 = -4</p>
+    <p><strong>Stap 5:</strong> x₁ = 1, x₂ = -7 → V = {1, -7}</p>
+  </div>
+</div>
+
+<div class="column">
+  <h2>Oefening</h2>
+  <div class="equation" id="equation"></div>
+
+  <div id="step1" class="step">
+    <p><strong>Stap 1:</strong> Breng de constante term naar het andere lid:</p>
+    <input type="text" id="step1Input">
+    <button onclick="showCorrectStep1()">Toon correct antwoord</button>
+    <div id="step1Ans"></div>
+  </div>
+
+  <div id="step2" class="step">
+    <p><strong>Stap 2:</strong> Leid vanuit het dubbel product het tweede kwadraat af en tel dit op in beide leden:</p>
+    <input type="text" id="step2Input">
+    <button onclick="showCorrectStep2()">Toon correct antwoord</button>
+    <div id="step2Ans"></div>
+  </div>
+
+  <div id="step3" class="step">
+    <p><strong>Stap 3:</strong> Herschrijf het linkerlid met behulp van het merkwaardig product:</p>
+    <input type="text" id="step3Input">
+    <button onclick="showCorrectStep3()">Toon correct antwoord</button>
+    <div id="step3Ans"></div>
+  </div>
+
+  <div id="step4" class="step">
+    <p><strong>Stap 4:</strong> Werk het kwadraat weg door de wortel te nemen:</p>
+    <input type="text" id="step4Input1">
+    <input type="text" id="step4Input2">
+    <button onclick="showCorrectStep4()">Toon correct antwoord</button>
+    <div id="step4Ans"></div>
+  </div>
+
+  <div id="step5" class="step">
+    <p><strong>Stap 5:</strong> Werk uit naar x.</p>
+    <input type="text" id="x1Input" placeholder="x₁">
+    <input type="text" id="x2Input" placeholder="x₂">
+    <button onclick="showCorrectStep5()">Toon correct antwoord</button>
+    <div id="step5Ans"></div>
+  </div>
+
+  <button onclick="newExercise()">Nieuwe oefening</button>
+
+  <div id="calculator">
+    <p>Rekenmachine:</p>
+    <input type="text" id="calcInput" placeholder="bijv. 3+5">
+    <button onclick="calcResult()">=</button>
+    <button onclick="calcSqrt()">√</button>
+    <div id="calcResult"></div>
+  </div>
+</div>
+
+<script>
+let a,b,c,shiftedC,termToAdd,solutions,binomial;
+
+function getRandomInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+function formatTerm(coef, variable){
+  if(coef === 0) return '';
+  let sign = coef > 0 ? '+' : '-';
+  let absVal = Math.abs(coef);
+  if(absVal === 1 && variable !== '') absVal = '';
+  return ` ${sign} ${absVal}${variable}`;
+}
+
+function cleanEquation(eq){
+  eq = eq.replace(/\+ -/g, '- ');
+  eq = eq.replace(/ 0x/g, '');
+  eq = eq.replace(/ \+ 0( |$)/g, '$1');
+  eq = eq.replace(/^ \+ /,'');
+  return eq.trim();
+}
+
+function formatEquation(a,b,c){
+  let eq = 'x²';
+  eq += formatTerm(b,'x');
+  eq += formatTerm(c,'');
+  eq += ' = 0';
+  return cleanEquation(eq);
+}
+
+function formatNumber(val){
+  return Number.isInteger(val)? val : val.toFixed(2);
+}
+
+function newExercise(){
+  a=1;
+  b=getRandomInt(-10,10);
+  c=getRandomInt(-5,5);
+  solutions = [];
+  shiftedC = -c;
+  termToAdd = (b/(2*a))**2;
+  binomial = `x ${b>=0? '+':'-'} ${Math.abs(b/2)}`;
+
+  document.getElementById('equation').textContent = formatEquation(a,b,c);
+
+  ['step1Input','step2Input','step3Input','step4Input1','step4Input2','x1Input','x2Input']
+    .forEach(id=>document.getElementById(id).value='');
+  ['step1Ans','step2Ans','step3Ans','step4Ans','step5Ans','calcResult']
+    .forEach(id=>document.getElementById(id).textContent='');
+}
+
+function showCorrectStep1(){
+  document.getElementById('step1Ans').textContent = `Correct antwoord: x² ${b>=0?'+':'-'} ${Math.abs(b)}x = ${shiftedC}`;
+}
+
+function showCorrectStep2(){
+  document.getElementById('step2Ans').textContent = `Correct antwoord: x² ${b>=0?'+':'-'} ${Math.abs(b)}x + ${formatNumber(termToAdd)} = ${formatNumber(shiftedC+termToAdd)}`;
+}
+
+function showCorrectStep3(){
+  document.getElementById('step3Ans').textContent = `Correct antwoord: (${binomial})² = ${formatNumber(shiftedC + termToAdd)}`;
+}
+
+function showCorrectStep4(){
+  let rhs = shiftedC + termToAdd;
+  let left = b===0? 'x' : `x ${b>0? '+':'-'} ${Math.abs(b/2)}`;
+  if(rhs < 0){
+    document.getElementById('step4Ans').textContent = `Correct antwoord: Deze vergelijking heeft geen reële oplossingen, want het kwadraat van een willekeurig reëelgetal is altijd positief!`;
+  } else if(rhs === 0){
+    document.getElementById('step4Ans').textContent = `Correct antwoord: ${left} = 0`;
+  } else {
+    let root = Math.sqrt(rhs);
+    document.getElementById('step4Ans').textContent = `Correct antwoord: ${left} = ${formatNumber(root)} of ${left} = -${formatNumber(root)}`;
+  }
+}
+
+function showCorrectStep5(){
+  let rhs = shiftedC + termToAdd;
+  if(rhs < 0){
+    document.getElementById('step5Ans').textContent = `Stap 5: Werk uit naar x.\nCorrect antwoord: Deze vergelijking heeft geen reële oplossingen, want het kwadraat van een willekeurig reëelgetal is altijd positief!`;
+  } else if(rhs === 0){
+    solutions=[-b/2];
+    document.getElementById('step5Ans').textContent = `Stap 5: Werk uit naar x.\nx₁ = ${formatNumber(solutions[0])}\nOplossingsverzameling: {${formatNumber(solutions[0])}}`;
+  } else {
+    let root = Math.sqrt(rhs);
+    solutions=[-b/2+root, -b/2-root];
+    document.getElementById('step5Ans').textContent = `Stap 5: Werk uit naar x.\nx₁ = ${formatNumber(solutions[0])}, x₂ = ${formatNumber(solutions[1])}\nOplossingsverzameling: {${formatNumber(solutions[0])}, ${formatNumber(solutions[1])}}`;
+  }
+}
+
+function calcResult(){
+  let expr = document.getElementById('calcInput').value;
+  try{ document.getElementById('calcResult').textContent = eval(expr); } catch(e){ document.getElementById('calcResult').textContent="Fout in berekening"; }
+}
+function calcSqrt(){
+  let val=parseFloat(document.getElementById('calcInput').value);
+  if(!isNaN(val)) document.getElementById('calcResult').textContent=Math.sqrt(val).toFixed(2);
+  else document.getElementById('calcResult').textContent="Geen geldig getal";
+}
+
+newExercise();
+</script>
+
+</body>
+</html>
